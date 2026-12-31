@@ -1,0 +1,114 @@
+paper,complaint,second_ai,script_step,last_check,gpt_blind,author_asked,author_said
+1,1,holds,kept,kept,holds,yes,no answer yet
+1,2,paper is right,,,paper is right,no,
+1,3,paper is right,,,paper is right,no,
+1,4,paper is right,,,paper is right,no,
+2,1,paper is right,,,holds,no,
+3,1,holds,kept,thrown out,holds,yes,agreed
+3,2,holds,kept,kept,holds,yes,agreed
+3,3,holds,dropped,,holds,no,
+3,4,paper is right,,,holds,no,
+3,5,holds,kept,thrown out,holds,yes,no answer yet
+3,6,cannot tell,,,holds,no,
+3,7,holds,dropped,,holds,no,
+3,8,paper is right,,,paper is right,no,
+4,1,holds,kept,thrown out,holds,yes,no answer yet
+4,2,holds,dropped,,holds,yes,no answer yet
+4,3,holds,dropped,,holds,no,
+4,4,holds,dropped,,holds,no,
+4,5,paper is right,,,paper is right,no,
+4,6,paper is right,,,paper is right,no,
+4,7,paper is right,,,paper is right,no,
+5,1,holds,dropped,,holds,no,
+5,2,paper is right,,,paper is right,no,
+5,3,paper is right,,,paper is right,no,
+5,4,holds,dropped,,holds,no,
+5,5,paper is right,,,holds,no,
+5,6,holds,kept,kept,holds,no,
+5,7,cannot tell,,,cannot tell,no,
+5,8,paper is right,,,paper is right,no,
+5,9,cannot tell,,,cannot tell,no,
+6,1,paper is right,,,paper is right,no,
+6,2,paper is right,,,holds,no,
+6,3,paper is right,,,paper is right,no,
+6,4,cannot tell,,,cannot tell,no,
+7,1,holds,kept,thrown out,paper is right,no,
+7,2,paper is right,,,paper is right,no,
+7,3,paper is right,,,paper is right,no,
+8,1,holds,dropped,,holds,yes,no answer yet
+9,1,paper is right,,,holds,no,
+9,2,paper is right,,,paper is right,no,
+10,1,paper is right,,,paper is right,no,
+10,2,cannot tell,,,paper is right,no,
+11,1,paper is right,,,paper is right,no,
+11,2,paper is right,,,paper is right,no,
+11,3,paper is right,,,paper is right,no,
+11,4,paper is right,,,paper is right,no,
+11,5,holds,dropped,,holds,no,
+11,6,paper is right,,,paper is right,no,
+11,7,holds,dropped,,holds,no,
+11,8,holds,dropped,,holds,no,
+11,9,holds,kept,thrown out,holds,yes,agreed
+11,10,holds,dropped,,holds,no,
+11,11,holds,dropped,,holds,no,
+11,12,holds,kept,kept,holds,yes,agreed
+11,13,holds,kept,kept,holds,no,
+11,14,holds,kept,thrown out,holds,yes,agreed
+11,15,holds,kept,kept,holds,yes,agreed
+12,1,holds,kept,kept,holds,yes,still checking
+12,2,holds,kept,kept,holds,yes,still checking
+12,3,holds,kept,thrown out,holds,no,
+12,4,holds,kept,kept,holds,no,
+12,5,holds,kept,kept,holds,no,
+12,6,holds,dropped,,holds,no,
+13,1,paper is right,,,paper is right,no,
+14,1,holds,kept,thrown out,holds,no,
+14,2,paper is right,,,holds,no,
+14,3,holds,kept,thrown out,holds,no,
+14,4,holds,dropped,,holds,no,
+14,5,holds,kept,kept,holds,yes,agreed
+14,6,holds,kept,kept,holds,yes,agreed
+15,1,paper is right,,,paper is right,no,
+16,1,holds,kept,thrown out,paper is right,no,
+16,2,holds,dropped,,cannot tell,no,
+16,3,paper is right,,,paper is right,no,
+17,1,holds,kept,thrown out,holds,no,
+17,2,holds,kept,kept,holds,yes,no answer yet
+17,3,holds,dropped,,holds,no,
+17,4,paper is right,,,paper is right,no,
+17,5,holds,kept,kept,holds,yes,no answer yet
+17,6,paper is right,,,holds,no,
+18,1,holds,kept,kept,holds,yes,agreed
+19,1,holds,kept,thrown out,holds,no,
+19,2,holds,kept,kept,holds,yes,agreed
+19,3,paper is right,,,paper is right,no,
+20,1,holds,kept,kept,holds,yes,still checking
+20,2,holds,kept,kept,paper is right,yes,still checking
+20,3,holds,kept,thrown out,holds,no,
+20,4,holds,dropped,,holds,no,
+20,5,paper is right,,,paper is right,no,
+20,6,holds,dropped,,holds,no,
+20,7,paper is right,,,holds,no,
+20,8,paper is right,,,paper is right,no,
+20,9,holds,dropped,,holds,no,
+21,1,paper is right,,,paper is right,no,
+21,2,cannot tell,,,cannot tell,no,
+21,3,paper is right,,,paper is right,no,
+21,4,cannot tell,,,holds,yes,no answer yet
+21,5,cannot tell,,,cannot tell,no,
+21,6,paper is right,,,paper is right,no,
+22,1,paper is right,,,paper is right,no,
+23,1,holds,kept,kept,holds,no,
+23,2,holds,dropped,,holds,no,
+23,3,holds,kept,kept,holds,yes,no answer yet
+23,4,holds,kept,thrown out,holds,no,
+23,5,holds,dropped,,paper is right,no,
+23,6,holds,dropped,,holds,no,
+24,1,paper is right,,,paper is right,no,
+24,2,paper is right,,,paper is right,no,
+24,3,holds,kept,thrown out,holds,no,
+24,4,holds,kept,kept,holds,no,
+24,5,holds,kept,thrown out,paper is right,no,
+24,6,holds,dropped,,holds,no,
+24,7,cannot tell,,,cannot tell,no,
+25,1,holds,dropped,,holds,yes,no answer yet

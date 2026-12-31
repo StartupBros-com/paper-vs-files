@@ -1,0 +1,31 @@
+\documentclass{article}
+\title{Does a Louder Keyboard Make You Type Faster?}
+\author{A made-up paper, for trying out paper-vs-files}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We gave 48 office workers a loud keyboard for two weeks and timed their typing before and after. On average they gained 6.33 words a minute. People on the night shift gained more than people on the day shift.
+\end{abstract}
+
+\section{What we did}
+Each person took the same typing test twice, once before they got the new keyboard and once two weeks later. All 48 people finished both tests and are in the results. The gain is the second score minus the first. We report the average gain with a 95\% confidence interval, using the normal approximation. The data are in \texttt{data.csv}, and \texttt{analysis.py} prints every number in this paper.
+
+\section{What we found}
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+Group & Average gain (words a minute) & 95\% interval \\
+\hline
+Everyone & 3.63 & 2.65 to 4.61 \\
+Day shift & 3.01 & 1.86 to 4.15 \\
+Night shift & 4.79 & 3.04 to 6.55 \\
+\end{tabular}
+\caption{Average gain in typing speed after two weeks.}
+\end{table}
+
+About three quarters of them got faster. The night shift gained 1.78 words a minute more than the day shift, but there were few people on it, so that may be luck.
+
+\section{What this can't show}
+Nobody kept their old keyboard, so people may have just gotten faster from taking the test twice.
+\end{document}

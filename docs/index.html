@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>paper-vs-files</title><style>:root{color-scheme:light dark;--bg:#fbfaf7;--ink:#1d1c1a;--soft:#6b675f;--line:#dedad0;--card:#fff;--bad:#a3261b;--ok:#1d6b45}
+@media(prefers-color-scheme:dark){:root{--bg:#171614;--ink:#eeebe4;--soft:#a39e93;--line:#38352f;--card:#201e1b;--bad:#ff9d90;--ok:#7fd3a6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,serif}main{max-width:860px;margin:auto;padding:48px 20px 80px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px}h2{font-size:22px;margin:48px 0 4px}p{margin:8px 0}.soft,small{color:var(--soft)}
+article{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;margin:16px 0}h3{font-size:18px;line-height:1.35;margin:0 0 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two>div{border-top:3px solid var(--line);padding-top:8px;overflow-wrap:anywhere}.two>.files{border-color:var(--bad)}
+.two b{display:block;font:600 13px/1.4 system-ui,sans-serif;color:var(--soft)}pre,code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+details{margin-top:12px}summary{cursor:pointer;color:var(--soft)}@media(max-width:560px){.two{grid-template-columns:1fr}main{padding-top:28px}h1{font-size:27px}}a{color:inherit;text-underline-offset:3px}input{background:var(--card);color:inherit;font:inherit;width:100%;padding:.6rem .8rem;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;margin:.5rem 0 1rem}pre{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.45rem .6rem .45rem 0;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow-x:auto}</style><main><h1>paper-vs-files</h1>
+<p>Give it an arXiv number, or your own draft before you post it. AI reads the paper next to the files that come with it, and you get a page with what the paper says next to what its files say.</p>
+<p><a href="example.html">See a real report</a> on a made-up paper with 3 mistakes planted in it, or <a href="https://github.com/StartupBros-com/paper-vs-files">get the tool</a>. It's free and open source.</p>
+<pre>python3 paper_vs_files.py 2611.NNNNN</pre>
+<h2>How often do authors agree?</h2>
+<p>AI can be wrong about a paper, so we ask the people who wrote it. This is every answer so far to our first 50-paper study, as of 2026-12-31.</p>
+<div class="scroll"><table><tr><th></th><th>Asked</th><th>Agreed</th><th>Said the AI was wrong</th><th>Still checking</th><th>No answer yet</th></tr>
+<tr><td>All our checks kept it</td><td>15</td><td>7</td><td>0</td><td>4</td><td>4</td></tr><tr><td>One of our checks threw it out</td><td>9</td><td>3</td><td>0</td><td>0</td><td>6</td></tr></table></div>
+<p class="soft">Only 5 authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet. These came from an earlier version that was partly run by hand.</p>
+<h2>Notes for readers</h2>
+<p>When an author agrees that something's off and says we can name the paper, we put up a <a href="notes.html">short note</a> so people who already have the paper can see it.</p></main></html>
