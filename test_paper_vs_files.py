@@ -15,12 +15,13 @@ import paper_vs_files as p
 RECORD = json.loads((pathlib.Path(p.__file__).parent / "track-record.json").read_text())
 CLAIM = {"n": 1, "claim": "The average is 3.63", "paper_says": "6.33", "files_say": "3.63", "how": "run it", "verdict": "holds", "size": "headline",
          "shown": True, "printed": "3.63", "good_reason": 0, "defence": "", "script": "show_1.py"}
-GOOD = {"claims.json": [{**CLAIM, "n": 7}, {**CLAIM, "verdict": "paper is right"}, {**CLAIM, "verdict": "cannot tell"}],
+OTHER = {"point": "The script for Table 2 isn't in the files", "kind": "missing", "how": "Table 2", "verdict": "holds", "why": "nobody can repeat it"}
+GOOD = {"others.json": [OTHER], "claims.json": [{**CLAIM, "n": 7}, {**CLAIM, "verdict": "paper is right"}, {**CLAIM, "verdict": "cannot tell"}],
         "shown.json": [{"n": 1, "shown": True, "printed": "3.63"}], "defence.json": [{"n": 1, "good_reason": True, "defence": "a caption"}]}
 
 
-def report(*claims, down=(), unsure=()):
-    return {"paper": "x", "claims": list(claims), "turned_down": list(down), "cannot_tell": list(unsure), "review": "notes", "cost_usd": 1.5, "model": "opus", "date": "2026-12-31"}
+def report(*claims, down=(), unsure=(), others=()):
+    return {"paper": "x", "claims": list(claims), "turned_down": list(down), "cannot_tell": list(unsure), "others": list(others), "review": "notes", "cost_usd": 1.5, "model": "opus", "date": "2026-12-31"}
 
 
 class Tests(unittest.TestCase):
@@ -33,7 +34,7 @@ class Tests(unittest.TestCase):
 
     def test_report_escapes_what_the_paper_says(self):
         bad = "<script>alert(1)</script>"
-        text = p.page(bad, report({**CLAIM, "claim": bad, "how": bad, "defence": bad}, down=[{"claim": bad, "verdict": bad, "why": bad}]), RECORD)
+        text = p.page(bad, report({**CLAIM, "claim": bad, "how": bad, "defence": bad}, down=[{"claim": bad, "verdict": bad, "why": bad}], others=[{**OTHER, "point": bad, "how": bad, "why": bad}]), RECORD)
         self.assertNotIn("<script", text)
 
     def test_a_folder_with_no_paper_is_named(self):
@@ -60,6 +61,30 @@ class Tests(unittest.TestCase):
             for tex, want in ((r"\title{Plain\\ words}", "Plain words"), (r"\title[short]{Long one}", "Long one"), (r"\title{A $x$ thing}", "folder"), (r"\title{A \textbf{b}}", "A b"), (r"\title{Two lines\\} body {x}", "Two lines"), (r"\title{Never closed" + " text" * 500, "folder"), (r"\title[" * 60000, "folder"), ("", "folder")):
                 f.write_text("\\documentclass{article}" + tex)
                 self.assertEqual(p.title(pathlib.Path(d), "folder"), want)
+
+    def test_missing_code_is_shown_next_to_the_wrong_numbers(self):
+        text = p.page("x", report(others=[OTHER, {**OTHER, "point": "B", "verdict": "cannot tell"}, {**OTHER, "point": "It is there", "verdict": "paper is right"}]), RECORD)
+        self.assertIn("2 other things to know", text)
+        self.assertLess(text.index("What else to know"), text.index("Table 2 isn&#x27;t in the files"))
+        self.assertIn("1 where the paper turned out to be right", text)
+        self.assertEqual(text.count("couldn't tell for sure"), 1)
+
+    def test_a_folder_named_like_an_answer_stops_with_a_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "main.tex").write_text(r"\documentclass{article}")
+            (pathlib.Path(d) / "claims.json").mkdir()
+            self.assertIn("folder called claims.json", self.fake_claude(pathlib.Path(d), "[]")["got"])
+
+    def test_the_whole_run_survives_half_a_character_and_counts_everything(self):
+        r = {k: v for k, v in report(CLAIM, others=[{**OTHER, "point": "\ud800"}, {**OTHER, "verdict": "paper is right"}]).items() if k not in ("paper", "date")}
+        with tempfile.TemporaryDirectory() as d:
+            d, said = pathlib.Path(d), io.StringIO()
+            (d / "paper").mkdir()
+            (d / "paper/main.tex").write_text(r"\documentclass{article}")
+            with mock.patch("sys.argv", ["x", str(d / "paper"), "--out", str(d / "out")]), mock.patch.object(p, "ready"), mock.patch.object(p, "check", return_value=(r, {"show_1.py": "x"})), contextlib.redirect_stdout(said):
+                p.main()
+            self.assertIn("1 other thing to know", said.getvalue())
+            self.assertTrue((d / "out/scripts/show_1.py").is_file())
 
     def test_empty_report_says_so(self):
         self.assertIn("Nothing held up", p.page("x", report(), RECORD))
@@ -89,22 +114,26 @@ class Tests(unittest.TestCase):
     def run_steps(self, scripts={"show_1.py": "print(3.63)"}, **change):  # noqa: B006
         got = {**GOOD, **{k.replace("_json", ".json"): v for k, v in change.items()}}
 
+        test = self
+
         def ask(self, prompt, give=(), want=None):
             if want == "shown.json":
                 self.scripts = scripts
+            if want == "others.json":  # it needs the wrong numbers, or it would list them again
+                test.assertEqual([name for name, _ in give], ["review.md", "claims.json"])
             return got[want] if want else "notes"
         with mock.patch.object(p.Checker, "ask", ask):
             return p.check(pathlib.Path("x"), "opus", 1, lambda m: None)[0]
 
     def test_all_four_steps(self):
         r = self.run_steps()
-        self.assertEqual([len(r[k]) for k in ("claims", "turned_down", "cannot_tell")], [1, 1, 1])
+        self.assertEqual([len(r[k]) for k in ("claims", "turned_down", "cannot_tell", "others")], [1, 1, 1, 1])
         x = r["claims"][0]
         self.assertEqual((x["n"], x["shown"], x["good_reason"], x["defence"]), (1, True, 2, "a caption"))
 
     def test_a_missing_or_odd_answer_stops_the_run(self):
         for bad in ({"defence_json": []}, {"shown_json": []}, {"shown_json": [{"n": "1", "shown": True}]}, {"shown_json": [{"n": 1}]}, {"defence_json": [{"n": 1}]}, {"defence_json": GOOD["defence.json"] * 2},
-                    {"claims_json": [{"title": "x", "verdict": "holds"}]}, {"claims_json": [{**CLAIM, "verdict": "maybe"}]}):
+                    {"claims_json": [{"title": "x", "verdict": "holds"}]}, {"claims_json": [{**CLAIM, "verdict": "maybe"}]}, *({"others_json": [{**OTHER, **x}]} for x in ({"kind": "odd"}, {"kind": []}, {"point": ""}, {"point": ["x"]}, {"how": None}, {"why": ""}, {"verdict": "maybe"}))):
             with self.assertRaises(SystemExit, msg=str(bad)):
                 self.run_steps(**bad)
 
@@ -129,9 +158,10 @@ class Tests(unittest.TestCase):
                 self.assertTrue((cwd / "show_results.py").exists())
                 (cwd / "shown.json").write_text("[]")
                 return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": "ok"}), "")
+            (d / "show_2.py").mkdir()  # a folder isn't a script
             c = p.Checker(d, "opus", 1)
             with mock.patch("subprocess.run", run):
-                c.ask("{main}", [], "shown.json")
+                c.ask("{main}", [("review.md", "\ud800")], "shown.json")
             self.assertNotIn("show_1.py", c.scripts)
 
     def test_a_linked_report_folder_is_refused_before_anything_runs(self):
