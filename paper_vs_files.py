@@ -26,8 +26,9 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = pathlib.Path(__file__).resolve().parent
 
 FIND = "Check the paper in this folder against its files."
+EVERY = " List every problem you find, big or small."  # with more than one reader, as we tested it
 RECALC = """{main} is a research paper. The other files here are the code, data and proofs that come with it. review.md is another reader's check of the paper against those files. That reader can be wrong.
-Take only the claims in review.md that a number, a result or a conclusion printed in the paper is wrong. Leave out wording, missing files, how a check was described, references and style.
+Take only the claims in review.md that a number, a result or a conclusion printed in the paper is wrong. Leave out wording, missing files, how a check was described, references and style. If several notes are the same problem, make them one.
 For each one, calculate it again yourself from the files, and look for a fair reading under which the paper is right. You may run programs that finish within 5 minutes. Then decide.
 
 Write claims.json in this folder: a JSON list, one entry per claim, each
@@ -203,16 +204,22 @@ class Checker:
             return found
 
 
-def check(paper, model, minutes, say):
+def check(paper, model, minutes, say, readers=1, notes=None):
     c = Checker(paper, model, minutes)
-    say("1 of 4  reading the paper next to its files")
-    review = c.ask(FIND)
+    if notes:
+        say("1 of 4  using your list instead of reading the paper")
+        review = notes
+    else:
+        say("1 of 4  reading the paper next to its files" + (f", {readers} AIs on their own" if readers > 1 else ""))
+        with ThreadPoolExecutor(readers) as ex:
+            found = list(ex.map(lambda _: c.ask(FIND + EVERY if readers > 1 else FIND), range(readers)))
+        review = "\n\n".join(f"# Reader {i}\n\n{x}" for i, x in enumerate(found, 1)) if readers > 1 else found[0]
     say("2 of 4  a second AI does the math again")
     claims = c.ask(RECALC, [("review.md", review)], "claims.json")
     if not all(x.get("claim") and x.get("verdict") in VERDICTS for x in claims):
         stop("Claude left something out of claims.json, so this run can't be trusted. Run it again.")
     holds = [{**x, "n": i + 1} for i, x in enumerate(x for x in claims if x["verdict"] == "holds")]
-    say("3 of 4  checking what else the first AI noticed")
+    say("3 of 4  checking what else the notes list")
     others = c.ask(OTHER, [("review.md", review), ("claims.json", json.dumps(claims, indent=1))], "others.json")
     if not all(all(isinstance(x.get(k), str) and x[k].strip() for k in ("point", "kind", "how", "verdict", "why")) and x["kind"] in KINDS and x["verdict"] in VERDICTS for x in others):
         stop("Claude left something out of others.json, so this run can't be trusted. Run it again.")
@@ -230,7 +237,7 @@ def check(paper, model, minutes, say):
             x["good_reason"] = sum(y["good_reason"] for y in d)
             x["defence"] = next((y["defence"] for y in sorted(d, key=lambda y: not y["good_reason"]) if y.get("defence")), "")
     return {"claims": holds, "cannot_tell": [x for x in claims if x["verdict"] == "cannot tell"], "turned_down": [x for x in claims if x["verdict"] == "paper is right"],
-            "others": others, "review": review, "cost_usd": round(c.cost, 2), "model": model}, {k: v for k, v in c.scripts.items() if any(k == x["script"] for x in holds)}
+            "others": others, "review": review, "readers": 0 if notes else readers, "cost_usd": round(c.cost, 2), "model": model}, {k: v for k, v in c.scripts.items() if any(k == x["script"] for x in holds)}
 
 
 def groups(claims):
@@ -254,6 +261,7 @@ def page(name, r, record):
     e = lambda x: html.escape("" if x is None else str(x))  # noqa: E731  everything below comes from a paper or an AI, so all of it is escaped
     first, reason, rest = groups(r["claims"])
     unsure = r["cannot_tell"]
+    theirs = r.get("readers") == 0  # reports from before --notes don't say
 
     def card(x):
         more = "".join(f"<p><b>{t}</b> {e(v)}</p>" for t, v in (("How to check it:", x.get("how")), ("The authors' side:", x.get("defence")), ("What the script printed:", x.get("printed")),
@@ -267,6 +275,8 @@ def page(name, r, record):
 
     def rate(k):
         t = record[k]
+        if theirs:  # the answers we have are about complaints our own readers made
+            return "The list came from somebody else, and we don't know how often authors agree with lists like that."
         return f"We've asked authors about {sum(t.values())} like this: {t['agreed']} agreed, {t['said_wrong']} said the AI was wrong, {t['still_checking']} still checking, {t['no_answer_yet']} with no answer yet."
 
     def other(x):
@@ -283,18 +293,19 @@ def page(name, r, record):
     is_id = re.fullmatch(ARXIV, r["paper"])
     source = f'<p class="soft">arXiv {r["paper"]}: <a href="https://arxiv.org/abs/{r["paper"]}">the paper</a> and <a href="https://arxiv.org/src/{r["paper"]}">its files</a> (a .tar.gz)</p>' if is_id else ""
     right = [(x["claim"], x.get("why")) for x in r["turned_down"]] + [(x["point"], x.get("why")) for x in r["others"] if x["verdict"] == "paper is right"]
+    answered = "" if theirs else f" The authors' answers are as of {e(record['as_of'])}, about complaints from an earlier version of these steps that was partly run by hand. Only {e(record['authors'])} authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet."
     down = "".join(f"<li>{e(what)} <small>({e(why)})</small></li>" for what, why in right)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(name)}, checked against its files</title><style>{CSS}</style><main>
 <h1>{e(name)}</h1><p>{top}</p>{source}
-<p class="soft">AI wrote all of this and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
+<p class="soft">{"The list of possible problems was made before this tool ran. AI checked it and wrote the rest," if theirs else "AI wrote all of this"} and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
 {section("Look at these first", "A script shows the difference, and two more AIs couldn't find a good reason for it. " + rate("kept"), first)}
-{section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + " So don't skip these.", reason)}
+{section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + (" Don't skip these." if theirs else " So don't skip these."), reason)}
 {section("Not shown by a script", "The AI that did the math again thinks these are wrong, but a script didn't show it.", rest)}
 {section("Couldn't settle", "The AI that did the math again couldn't tell who's right.", unsure)}
-{"<h2>What else to know before you rely on it</h2><p class='soft'>These aren't wrong numbers. They're missing files, work that was done differently than the paper says, and claims that go further than the files. One AI noticed them and another one checked. We don't know yet how often authors agree with ones like these.</p>" + "".join(map(other, also)) if also else ""}
+{"<h2>What else to know before you rely on it</h2><p class='soft'>These aren't wrong numbers. They're missing files, work that was done differently than the paper says, and claims that go further than the files. They come from the notes at the bottom, and another AI checked each one. We don't know yet how often authors agree with ones like these.</p>" + "".join(map(other, also)) if also else ""}
 {f"<details><summary>{len(right)} where the paper turned out to be right</summary><ul>{down}</ul></details>" if down else ""}
-<details><summary>The first AI's full notes</summary><pre>{e(r["review"])}</pre></details>
-<p class="soft"><small>{e(r["date"])}, {e(r["model"])}, about ${r["cost_usd"]:.2f} of AI at API prices. The authors' answers are as of {e(record["as_of"])}, about complaints from an earlier version of these steps that was partly run by hand. Only {e(record["authors"])} authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet.</small></p></main></html>"""
+<details><summary>{"The list these came from" if theirs else "The full notes these came from"}</summary><pre>{e(r["review"])}</pre></details>
+<p class="soft"><small>{e(r["date"])}, {e(r["model"])}, about ${r["cost_usd"]:.2f} of AI at API prices.{answered}</small></p></main></html>"""
 
 
 def ready():
@@ -314,6 +325,9 @@ def main():
     ap.add_argument("paper", help="an arXiv number, or a folder with the paper and its files")
     ap.add_argument("--out", type=pathlib.Path, help="where the report goes (default: ./report-<name>)")
     ap.add_argument("--model", default="opus", help="which Claude to use (default: opus)")
+    look = ap.add_mutually_exclusive_group()
+    look.add_argument("--readers", type=int, default=1, choices=range(1, 6), metavar="N", help="how many AIs look for problems, each on its own, before the checks (default: 1). 3 found a bit more than 1 when we tried it, for about 3 times the money")
+    look.add_argument("--notes", type=pathlib.Path, help="a text file with possible problems from somebody else, like another tool's report. The checks run on that, and nobody looks for more")
     ap.add_argument("--minutes", type=int, default=45, help="longest one step may take (default: 45)")
     a = ap.parse_args()
     folder = pathlib.Path(a.paper).expanduser()
@@ -322,6 +336,18 @@ def main():
         stop(f"{a.paper} isn't a folder or an arXiv number like 2611.NNNNN")
     if not is_id:
         main_file(folder)  # stop here, with the folder they typed, if there's no paper in it
+    notes = None
+    if a.notes:
+        try:
+            notes = pathlib.Path(os.path.expanduser(a.notes)).read_text("utf-8-sig").strip()
+        except OSError as e:
+            stop(f"couldn't read {a.notes}: {e.strerror}")
+        except UnicodeDecodeError:
+            notes = "\0"
+        if "\0" in notes:
+            stop(f"{a.notes} isn't UTF-8 text. Save it as plain text in UTF-8 first.")
+        if not notes:
+            stop(f"{a.notes} is empty")
     ready()
     name = a.paper if is_id else folder.resolve().name
     out = a.out or pathlib.Path(f"report-{name}")
@@ -337,7 +363,7 @@ def main():
         if links:
             print(f"Left out {len(links)} links, because they can point outside the folder: {', '.join(links[:5])}{' ...' if len(links) > 5 else ''}")
         called = title(paper, name)
-        r, scripts = check(paper, a.model, a.minutes, lambda m: print(m, flush=True))
+        r, scripts = check(paper, a.model, a.minutes, lambda m: print(m, flush=True), a.readers, notes)
     r = {"paper": name, "title": called, "date": datetime.date.today().isoformat(), **r}
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(r, indent=1))

@@ -111,7 +111,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch("urllib.request.urlopen", return_value=reply), self.assertRaisesRegex(SystemExit, "no attached files"):
             p.download("2611.00001", pathlib.Path(d) / "paper")
 
-    def run_steps(self, scripts={"show_1.py": "print(3.63)"}, **change):  # noqa: B006
+    def run_steps(self, scripts={"show_1.py": "print(3.63)"}, how={}, **change):  # noqa: B006
         got = {**GOOD, **{k.replace("_json", ".json"): v for k, v in change.items()}}
 
         test = self
@@ -121,15 +121,46 @@ class Tests(unittest.TestCase):
                 self.scripts = scripts
             if want == "others.json":  # it needs the wrong numbers, or it would list them again
                 test.assertEqual([name for name, _ in give], ["review.md", "claims.json"])
-            return got[want] if want else "notes"
+            if want:
+                self_review.append(dict(give).get("review.md"))
+                return got[want]
+            asked.append(prompt)
+            return "notes"
+        asked, self_review = self.asked, self.review = [], []
         with mock.patch.object(p.Checker, "ask", ask):
-            return p.check(pathlib.Path("x"), "opus", 1, lambda m: None)[0]
+            return p.check(pathlib.Path("x"), "opus", 1, lambda m: None, **how)[0]
 
     def test_all_four_steps(self):
         r = self.run_steps()
         self.assertEqual([len(r[k]) for k in ("claims", "turned_down", "cannot_tell", "others")], [1, 1, 1, 1])
         x = r["claims"][0]
         self.assertEqual((x["n"], x["shown"], x["good_reason"], x["defence"]), (1, True, 2, "a caption"))
+
+    def test_three_look_on_their_own_and_every_answer_is_checked(self):
+        self.assertEqual(self.run_steps(how={"readers": 3})["review"], "# Reader 1\n\nnotes\n\n# Reader 2\n\nnotes\n\n# Reader 3\n\nnotes")
+        self.assertEqual((self.asked, self.review[0].count("notes")), ([p.FIND + p.EVERY] * 3, 3))
+        self.assertEqual((self.run_steps()["review"], self.asked), ("notes", [p.FIND]))
+
+    def test_somebody_elses_list_goes_straight_to_the_checks(self):
+        r = self.run_steps(how={"notes": "their list"})
+        self.assertEqual((self.asked, self.review[:2], r["review"], r["readers"]), ([], ["their list"] * 2, "their list", 0))
+        text = p.page("x", {**r, "paper": "x", "date": "2026-12-31"}, RECORD)
+        for words in ("AI wrote all of this", "We've asked authors", "authors are behind", "So don't skip"):
+            self.assertNotIn(words, text)
+            self.assertIn(words, p.page("x", {**self.run_steps(), "paper": "x", "date": "2026-12-31"}, RECORD))
+
+    def test_a_list_that_is_not_there_or_empty_stops_before_anything_runs(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "main.tex").write_text(r"\documentclass{article}")
+            (d / "empty.md").write_text(" \n")
+            (d / "mark.md").write_bytes(b"\xef\xbb\xbf")
+            (d / "report.pdf").write_bytes(b"%PDF-1.7\n\xff\xfe")
+            (d / "nul.md").write_bytes(b"a\0b")
+            (d / "wide.md").write_text("Table 2 is wrong", "utf-16")
+            for name, why in (("empty.md", "is empty"), ("mark.md", "is empty"), ("gone.md", "couldn't read"), ("report.pdf", "UTF-8"), ("nul.md", "UTF-8"), ("wide.md", "UTF-8")):
+                with mock.patch("sys.argv", ["x", str(d), "--notes", str(d / name)]), mock.patch.object(p, "ready", side_effect=AssertionError), self.assertRaisesRegex(SystemExit, why):
+                    p.main()
 
     def test_a_missing_or_odd_answer_stops_the_run(self):
         for bad in ({"defence_json": []}, {"shown_json": []}, {"shown_json": [{"n": "1", "shown": True}]}, {"shown_json": [{"n": 1}]}, {"defence_json": [{"n": 1}]}, {"defence_json": GOOD["defence.json"] * 2},
