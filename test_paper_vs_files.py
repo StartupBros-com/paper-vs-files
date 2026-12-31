@@ -145,7 +145,7 @@ class Tests(unittest.TestCase):
         r = self.run_steps(how={"notes": "their list"})
         self.assertEqual((self.asked, self.review[:2], r["review"], r["readers"]), ([], ["their list"] * 2, "their list", 0))
         text = p.page("x", {**r, "paper": "x", "date": "2026-12-31"}, RECORD)
-        for words in ("AI wrote all of this", "We've asked authors"):
+        for words in ("AI wrote all of this", "We've asked authors", "authors are behind", "So don't skip"):
             self.assertNotIn(words, text)
             self.assertIn(words, p.page("x", {**self.run_steps(), "paper": "x", "date": "2026-12-31"}, RECORD))
 
@@ -158,7 +158,7 @@ class Tests(unittest.TestCase):
             (d / "report.pdf").write_bytes(b"%PDF-1.7\n\xff\xfe")
             (d / "nul.md").write_bytes(b"a\0b")
             (d / "wide.md").write_text("Table 2 is wrong", "utf-16")
-            for name, why in (("empty.md", "is empty"), ("mark.md", "is empty"), ("gone.md", "couldn't read"), ("report.pdf", "plain text"), ("nul.md", "plain text"), ("wide.md", "plain text")):
+            for name, why in (("empty.md", "is empty"), ("mark.md", "is empty"), ("gone.md", "couldn't read"), ("report.pdf", "UTF-8"), ("nul.md", "UTF-8"), ("wide.md", "UTF-8")):
                 with mock.patch("sys.argv", ["x", str(d), "--notes", str(d / name)]), mock.patch.object(p, "ready", side_effect=AssertionError), self.assertRaisesRegex(SystemExit, why):
                     p.main()
 

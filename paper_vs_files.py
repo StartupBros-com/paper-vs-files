@@ -293,18 +293,19 @@ def page(name, r, record):
     is_id = re.fullmatch(ARXIV, r["paper"])
     source = f'<p class="soft">arXiv {r["paper"]}: <a href="https://arxiv.org/abs/{r["paper"]}">the paper</a> and <a href="https://arxiv.org/src/{r["paper"]}">its files</a> (a .tar.gz)</p>' if is_id else ""
     right = [(x["claim"], x.get("why")) for x in r["turned_down"]] + [(x["point"], x.get("why")) for x in r["others"] if x["verdict"] == "paper is right"]
+    answered = "" if theirs else f" The authors' answers are as of {e(record['as_of'])}, about complaints from an earlier version of these steps that was partly run by hand. Only {e(record['authors'])} authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet."
     down = "".join(f"<li>{e(what)} <small>({e(why)})</small></li>" for what, why in right)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(name)}, checked against its files</title><style>{CSS}</style><main>
 <h1>{e(name)}</h1><p>{top}</p>{source}
 <p class="soft">{"The list of possible problems was made before this tool ran. AI checked it and wrote the rest," if theirs else "AI wrote all of this"} and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
 {section("Look at these first", "A script shows the difference, and two more AIs couldn't find a good reason for it. " + rate("kept"), first)}
-{section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + " So don't skip these.", reason)}
+{section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + (" Don't skip these." if theirs else " So don't skip these."), reason)}
 {section("Not shown by a script", "The AI that did the math again thinks these are wrong, but a script didn't show it.", rest)}
 {section("Couldn't settle", "The AI that did the math again couldn't tell who's right.", unsure)}
 {"<h2>What else to know before you rely on it</h2><p class='soft'>These aren't wrong numbers. They're missing files, work that was done differently than the paper says, and claims that go further than the files. They come from the notes at the bottom, and another AI checked each one. We don't know yet how often authors agree with ones like these.</p>" + "".join(map(other, also)) if also else ""}
 {f"<details><summary>{len(right)} where the paper turned out to be right</summary><ul>{down}</ul></details>" if down else ""}
 <details><summary>{"The list these came from" if theirs else "The full notes these came from"}</summary><pre>{e(r["review"])}</pre></details>
-<p class="soft"><small>{e(r["date"])}, {e(r["model"])}, about ${r["cost_usd"]:.2f} of AI at API prices. The authors' answers are as of {e(record["as_of"])}, about complaints from an earlier version of these steps that was partly run by hand. Only {e(record["authors"])} authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet.</small></p></main></html>"""
+<p class="soft"><small>{e(r["date"])}, {e(r["model"])}, about ${r["cost_usd"]:.2f} of AI at API prices.{answered}</small></p></main></html>"""
 
 
 def ready():
@@ -338,13 +339,13 @@ def main():
     notes = None
     if a.notes:
         try:
-            notes = a.notes.expanduser().read_text("utf-8-sig").strip()
+            notes = pathlib.Path(os.path.expanduser(a.notes)).read_text("utf-8-sig").strip()
         except OSError as e:
             stop(f"couldn't read {a.notes}: {e.strerror}")
         except UnicodeDecodeError:
             notes = "\0"
         if "\0" in notes:
-            stop(f"{a.notes} isn't plain text. Save it as a .txt or .md file first.")
+            stop(f"{a.notes} isn't UTF-8 text. Save it as plain text in UTF-8 first.")
         if not notes:
             stop(f"{a.notes} is empty")
     ready()

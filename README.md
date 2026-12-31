@@ -43,13 +43,13 @@ python3 paper_vs_files.py my-paper/ --notes theirs.md   # check somebody else's 
 
 `--readers 3` finds a bit more. We ran the tool on 6 papers where other AIs had read the paper and its files and picked the 17 problems they'd most want fixed. The normal way caught 10 of them, for about $3 a paper. With 3 readers, who are also told to list everything, it caught 12, for about $9. That's one run each, so don't read much into it.
 
-`--notes` is for a list of possible problems you already have, like another tool's report, as a plain text file. We gave these checks 332 things that [Dude](https://github.com/VinnyLiu0817/Dude), another tool, had listed on 5 of those 6 papers. They came out as 50, for about $2.30 of AI a paper. Dude had caught 13 of the 17. 10 of those were still there, one more was split over 4 entries, and the checks turned down the other 2 and said why.
+`--notes` is for a list of possible problems you already have, like another tool's report, as a plain text file. We gave these checks 332 things that [Dude](https://github.com/VinnyLiu0817/Dude), another tool, had listed on 5 of those 6 papers. They came out as 50, for about $2.30 of AI a paper. Dude had caught 13 of the 17 (it listed nothing on the sixth paper). 10 of those were still there, one more was split over 4 entries, and the checks turned down the other 2 and said why.
 
 ## How it works
 
 1. An AI gets one line: "Check the paper in this folder against its files." (With `--readers`, a few of them do, separately, and they're told to list everything.)
 2. A second AI does the math again for everything the first one said was wrong, and looks for a way the paper could be right.
-3. Another one checks what else is in the first AI's notes: missing files, work that was done differently than the paper says, and claims that go further than the files. Those get their own list.
+3. Another one checks what else is in those notes: missing files, work that was done differently than the paper says, and claims that go further than the files. Those get their own list.
 4. Each wrong number needs a short script that shows it, and two more AIs argue the authors' side.
 
 Nothing is hidden. What gets turned down is listed at the bottom of the report with the reason, next to the full notes everything came from. If the last check thinks the authors have a good reason, the report says so and shows you anyway. That's because we asked some authors about complaints that check had thrown out, and they agreed with the first 3 they answered.
