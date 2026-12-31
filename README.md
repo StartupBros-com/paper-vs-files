@@ -32,7 +32,7 @@ python3 paper_vs_files.py example
 - [Claude Code](https://code.claude.com) 2.1.341 or newer, signed in. If you sign in with settings in `~/.claude/settings.json` (Bedrock, a gateway or an `apiKeyHelper`), set those as environment variables instead, because this doesn't read that file.
 - On Linux or WSL, `bubblewrap` and `socat` (`sudo apt install bubblewrap socat`). A Mac has what it needs.
 
-On five real papers it took about 7 to 35 minutes and $3.50 to $10 of AI each, at API prices. If you have a Claude plan, it comes out of that.
+On 13 real papers it took 2 to 35 minutes and $1 to $10 of AI each, at API prices, and usually $3 to $4. If you have a Claude plan, it comes out of that.
 
 ## How it works
 
