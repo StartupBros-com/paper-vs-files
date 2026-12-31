@@ -34,9 +34,20 @@ python3 paper_vs_files.py example
 
 On 13 real papers it took 2 to 35 minutes and $1 to $10 of AI each, at API prices, and usually $3 to $4. If you have a Claude plan, it comes out of that.
 
+## Two options
+
+```
+python3 paper_vs_files.py 2611.NNNNN --readers 3        # three AIs look for problems instead of one
+python3 paper_vs_files.py my-paper/ --notes theirs.md   # check somebody else's list instead of making one
+```
+
+`--readers 3` finds more and costs about 3 times as much. On 6 papers, other AIs had picked the 17 problems they'd most want fixed. One reader caught 10 of them and three caught 12. That's one run each, so don't read much into it.
+
+`--notes` is for a list of possible problems you already have, like another tool's report. We gave these checks 332 things that [Dude](https://github.com/VinnyLiu0817/Dude), another tool, had listed on 5 papers. They came out as 50, for about $2.30 of AI a paper. Dude's lists had 13 of the problems those other AIs picked. 10 of them were still there, one more was split over 4 entries, and the checks turned down the other 2 and said why.
+
 ## How it works
 
-1. An AI gets one line: "Check the paper in this folder against its files."
+1. An AI gets one line: "Check the paper in this folder against its files." (With `--readers`, a few of them do, separately, and they're told to list everything.)
 2. A second AI does the math again for everything the first one said was wrong, and looks for a way the paper could be right.
 3. Another one checks what else the first AI noticed: missing files, work that was done differently than the paper says, and claims that go further than the files. Those get their own list.
 4. Each wrong number needs a short script that shows it, and two more AIs argue the authors' side.
