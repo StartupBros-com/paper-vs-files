@@ -143,14 +143,22 @@ class Tests(unittest.TestCase):
 
     def test_somebody_elses_list_goes_straight_to_the_checks(self):
         r = self.run_steps(how={"notes": "their list"})
-        self.assertEqual((self.asked, self.review[:2], r["review"]), ([], ["their list"] * 2, "their list"))
+        self.assertEqual((self.asked, self.review[:2], r["review"], r["readers"]), ([], ["their list"] * 2, "their list", 0))
+        text = p.page("x", {**r, "paper": "x", "date": "2026-12-31"}, RECORD)
+        for words in ("AI wrote all of this", "We've asked authors"):
+            self.assertNotIn(words, text)
+            self.assertIn(words, p.page("x", {**self.run_steps(), "paper": "x", "date": "2026-12-31"}, RECORD))
 
     def test_a_list_that_is_not_there_or_empty_stops_before_anything_runs(self):
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
             (d / "main.tex").write_text(r"\documentclass{article}")
             (d / "empty.md").write_text(" \n")
-            for name, why in (("empty.md", "is empty"), ("gone.md", "couldn't read")):
+            (d / "mark.md").write_bytes(b"\xef\xbb\xbf")
+            (d / "report.pdf").write_bytes(b"%PDF-1.7\n\xff\xfe")
+            (d / "nul.md").write_bytes(b"a\0b")
+            (d / "wide.md").write_text("Table 2 is wrong", "utf-16")
+            for name, why in (("empty.md", "is empty"), ("mark.md", "is empty"), ("gone.md", "couldn't read"), ("report.pdf", "plain text"), ("nul.md", "plain text"), ("wide.md", "plain text")):
                 with mock.patch("sys.argv", ["x", str(d), "--notes", str(d / name)]), mock.patch.object(p, "ready", side_effect=AssertionError), self.assertRaisesRegex(SystemExit, why):
                     p.main()
 
