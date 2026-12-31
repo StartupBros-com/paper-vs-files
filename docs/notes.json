@@ -1,0 +1,11 @@
+[
+ {
+  "arxiv": "2611.08310",
+  "title": "Recovery gates as a resource in repetition-code process tomography: exhaustive gate-optimal designs for three, five and seven qubits",
+  "authors": "Long Huang",
+  "paper_says": "At the reference point on a current superconducting device, getting to 10 mrad needs a calibration residual below 6.5 × 10⁻⁴. And with the added blocks, the standard deviations of the q2 and q3 angles fall from 15–26 to 0.3–4.3 mrad (version 5, section 6).",
+  "files_say": "The floor there is 16.56 mrad at a residual of 10⁻³ and scales with it, so 10 mrad needs 6.04 × 10⁻⁴. And in verify80.json the standard deviations start at 10–26 mrad, not 15–26.",
+  "author_says": "You read both right. They're two typos in the same paragraph. The data is fine and the conclusion stands.",
+  "status": "Gets fixed in the next version."
+ }
+]
