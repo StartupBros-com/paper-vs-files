@@ -35,7 +35,7 @@ paper,complaint,second_ai,script_step,last_check,gpt_blind,author_asked,author_s
 7,1,holds,kept,thrown out,paper is right,no,
 7,2,paper is right,,,paper is right,no,
 7,3,paper is right,,,paper is right,no,
-8,1,holds,dropped,,holds,yes,no answer yet
+8,1,holds,dropped,,holds,no,
 9,1,paper is right,,,holds,no,
 9,2,paper is right,,,paper is right,no,
 10,1,paper is right,,,paper is right,no,

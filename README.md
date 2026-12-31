@@ -45,12 +45,12 @@ Nothing is hidden. What step 2 turns down is listed at the bottom of the report 
 
 ## How often it's right
 
-We don't know yet. An earlier version of these steps, partly run by hand, went over 50 random arXiv papers from November 2026 that said they came with files. 3 ran out of time, 22 got no complaints, and the other 25 got 113. We've emailed the authors of 14 of them. As of December 31, 2026:
+We don't know yet. An earlier version of these steps, partly run by hand, went over 50 random arXiv papers from November 2026 that said they came with files. 3 ran out of time, 22 got no complaints, and the other 25 got 113. We've emailed the authors of 13 of them. As of December 31, 2026:
 
 | | Asked | Authors agreed | Said the AI was wrong | Still checking | No answer yet |
 |---|---|---|---|---|---|
 | All our checks kept it | 15 | 7 | 0 | 4 | 4 |
-| One of our checks threw it out | 9 | 3 | 0 | 0 | 6 |
+| One of our checks threw it out | 8 | 3 | 0 | 0 | 5 |
 
 The 10 complaints that authors agreed with come from only 5 authors, and we picked what to ask about, so don't read much into it. Every report shows the numbers from `track-record.json`. All 113 complaints are in [this table](evidence/first-50-papers.csv), with what each check said, what GPT said without seeing any of that, and what the author said. "Dropped" at the script step means there was no script for it, or it wasn't about a wrong number. It doesn't name the papers, because most of the authors haven't said we can.
 
