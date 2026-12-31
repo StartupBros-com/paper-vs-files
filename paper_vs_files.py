@@ -43,11 +43,19 @@ You are on the authors' side. For each one, look for the best honest defence: a 
 
 Write defence.json in this folder: a JSON list, one entry per claim, each
 {{"n": its number, "good_reason": true if a fair reader would say the paper is right as it stands, else false, "defence": the best defence in at most 40 words}}"""
+OTHER = """{main} is a research paper. The other files here are the code, data and proofs that come with it. review.md is another reader's notes on the paper and those files. That reader can be wrong. claims.json lists the wrong numbers and results in those notes, which somebody else is already checking.
+Take the other problems in review.md that matter to somebody who wants to rely on this paper or repeat it: something that's missing from the files, work that was done differently than the paper describes, or a claim that goes further than what the files show. Include results the reader couldn't check because their files aren't there. Leave out anything in claims.json, wording, typos, references and small packaging notes. If several notes are the same problem, make them one.
+Check each one yourself in the paper and the files, and look for a fair reading under which the paper is right. You may run programs that finish within 5 minutes.
+
+Write others.json in this folder: a JSON list, the most important first, one entry per problem, each
+{{"point": the problem in at most 40 words, "kind": "missing" | "done differently" | "goes too far", "how": where in the paper and in which file to see it, at most 50 words, "verdict": "holds" | "paper is right" | "cannot tell", "why": at most 40 words}}
+An empty list is a fine answer."""
 
 TOOLS = "Bash,Read,Write,Edit,Glob,Grep"
 OLDEST = (2, 1, 341)  # the first Claude Code that hides common sign-in files from sandboxed commands
 ARXIV = r"\d{4}\.\d{4,5}(v\d+)?"
 VERDICTS = ("holds", "paper is right", "cannot tell")
+KINDS = {"missing": "Missing from the files", "done differently": "Done differently than the paper says", "goes too far": "Goes further than the files show"}
 
 # What Claude Code gets from your environment: enough to start and sign in. Shell commands don't get the secret ones.
 PASS = re.compile(r"PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_\w+|TERM|TMPDIR|XDG_\w+|ANTHROPIC_\w+|AWS_\w+|GOOGLE_\w+|CLOUD_ML_REGION|CLAUDE_CONFIG_DIR|CLAUDE_CODE_OAUTH_TOKEN"
@@ -156,12 +164,14 @@ class Checker:
             for name, content in give:
                 if (work / name).is_dir():
                     stop(f"the paper has a folder called {name}, a name this tool needs. Rename it.")
-                (work / name).write_text(content)
+                (work / name).write_text(content, errors="replace")  # an AI can write half a character
             # the paper's own files must not pass for Claude's answer
+            if want and (work / want).is_dir():
+                stop(f"the paper has a folder called {want}, a name this tool needs. Rename it.")
             for old in [work / want] if want else []:
                 old.unlink(missing_ok=True)
             for old in work.glob("show_*.py") if want == "shown.json" else []:
-                if re.fullmatch(r"show_\d+\.py", old.name):
+                if re.fullmatch(r"show_\d+\.py", old.name) and not old.is_dir():
                     old.unlink()
             cmd = ["claude", "-p", text, "--model", self.model, "--output-format", "json", "--restricted", "--strict-mcp-config", "--tools", TOOLS, "--allowedTools", TOOLS,
                    "--permission-mode", "dontAsk", "--settings", json.dumps(limits(work, self.env)), "--no-session-persistence"]
@@ -202,11 +212,14 @@ def check(paper, model, minutes, say):
     if not all(x.get("claim") and x.get("verdict") in VERDICTS for x in claims):
         stop("Claude left something out of claims.json, so this run can't be trusted. Run it again.")
     holds = [{**x, "n": i + 1} for i, x in enumerate(x for x in claims if x["verdict"] == "holds")]
+    say("3 of 4  checking what else the first AI noticed")
+    others = c.ask(OTHER, [("review.md", review), ("claims.json", json.dumps(claims, indent=1))], "others.json")
+    if not all(all(isinstance(x.get(k), str) and x[k].strip() for k in ("point", "kind", "how", "verdict", "why")) and x["kind"] in KINDS and x["verdict"] in VERDICTS for x in others):
+        stop("Claude left something out of others.json, so this run can't be trusted. Run it again.")
     if holds:
         given, n = [("claims.json", json.dumps(holds, indent=1))], len(holds)
-        say(f"3 of 4  writing a script that shows each one ({n})")
+        say(f"4 of 4  writing a script for each wrong number ({n}), then two more AIs argue the authors' side")
         shown = answers(c.ask(SHOW, given, "shown.json"), "shown.json", n)
-        say("4 of 4  two more AIs argue the authors' side")
         with ThreadPoolExecutor(2) as ex:
             sides = [answers(s, "defence.json", n) for s in ex.map(lambda _: c.ask(AUTHOR, given, "defence.json"), range(2))]
         for x, s, *d in zip(holds, shown, *sides):
@@ -217,7 +230,7 @@ def check(paper, model, minutes, say):
             x["good_reason"] = sum(y["good_reason"] for y in d)
             x["defence"] = next((y["defence"] for y in sorted(d, key=lambda y: not y["good_reason"]) if y.get("defence")), "")
     return {"claims": holds, "cannot_tell": [x for x in claims if x["verdict"] == "cannot tell"], "turned_down": [x for x in claims if x["verdict"] == "paper is right"],
-            "review": review, "cost_usd": round(c.cost, 2), "model": model}, {k: v for k, v in c.scripts.items() if any(k == x["script"] for x in holds)}
+            "others": others, "review": review, "cost_usd": round(c.cost, 2), "model": model}, {k: v for k, v in c.scripts.items() if any(k == x["script"] for x in holds)}
 
 
 def groups(claims):
@@ -256,13 +269,21 @@ def page(name, r, record):
         t = record[k]
         return f"We've asked authors about {sum(t.values())} like this: {t['agreed']} agreed, {t['said_wrong']} said the AI was wrong, {t['still_checking']} still checking, {t['no_answer_yet']} with no answer yet."
 
+    def other(x):
+        return (f'<article><h3>{e(x["point"])}</h3><p class="soft">{KINDS[x["kind"]]}{". The AI that checked this couldn\'t tell for sure" if x["verdict"] == "cannot tell" else ""}.</p>'
+                f'<details><summary>Check it yourself</summary><p><b>Where to look:</b> {e(x.get("how"))}</p><p><b>Why it matters:</b> {e(x.get("why"))}</p></details></article>')
+
+    also = [x for x in r["others"] if x["verdict"] != "paper is right"]
     n = len(r["claims"])
     top = f"{n} place{'s' if n > 1 else ''} where the paper and its files don't seem to match." if n else "Nothing held up when the AI did the math again." if not unsure else "Nothing the AI could be sure of."
     if unsure:
         top += f" {len(unsure)} more it couldn't settle."
+    if also:
+        top += f" {len(also)} other thing{'s' if len(also) > 1 else ''} to know before you rely on it."
     is_id = re.fullmatch(ARXIV, r["paper"])
     source = f'<p class="soft">arXiv {r["paper"]}: <a href="https://arxiv.org/abs/{r["paper"]}">the paper</a> and <a href="https://arxiv.org/src/{r["paper"]}">its files</a> (a .tar.gz)</p>' if is_id else ""
-    down = "".join(f"<li>{e(x['claim'])} <small>({e(x.get('why'))})</small></li>" for x in r["turned_down"])
+    right = [(x["claim"], x.get("why")) for x in r["turned_down"]] + [(x["point"], x.get("why")) for x in r["others"] if x["verdict"] == "paper is right"]
+    down = "".join(f"<li>{e(what)} <small>({e(why)})</small></li>" for what, why in right)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(name)}, checked against its files</title><style>{CSS}</style><main>
 <h1>{e(name)}</h1><p>{top}</p>{source}
 <p class="soft">AI wrote all of this and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
@@ -270,7 +291,8 @@ def page(name, r, record):
 {section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + " So don't skip these.", reason)}
 {section("Not shown by a script", "The AI that did the math again thinks these are wrong, but a script didn't show it.", rest)}
 {section("Couldn't settle", "The AI that did the math again couldn't tell who's right.", unsure)}
-{f"<details><summary>{len(r['turned_down'])} where the paper turned out to be right</summary><ul>{down}</ul></details>" if down else ""}
+{"<h2>What else to know before you rely on it</h2><p class='soft'>These aren't wrong numbers. They're missing files, work that was done differently than the paper says, and claims that go further than the files. One AI noticed them and another one checked. We don't know yet how often authors agree with ones like these.</p>" + "".join(map(other, also)) if also else ""}
+{f"<details><summary>{len(right)} where the paper turned out to be right</summary><ul>{down}</ul></details>" if down else ""}
 <details><summary>The first AI's full notes</summary><pre>{e(r["review"])}</pre></details>
 <p class="soft"><small>{e(r["date"])}, {e(r["model"])}, about ${r["cost_usd"]:.2f} of AI at API prices. The authors' answers are as of {e(record["as_of"])}, about complaints from an earlier version of these steps that was partly run by hand. Only {e(record["authors"])} authors are behind the ones that agreed, and we picked what to ask about, so that's too few to trust yet.</small></p></main></html>"""
 
@@ -319,16 +341,16 @@ def main():
     r = {"paper": name, "title": called, "date": datetime.date.today().isoformat(), **r}
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(r, indent=1))
-    (out / "report.html").write_text(page(called, r, json.loads((HERE / "track-record.json").read_text())))
+    (out / "report.html").write_text(page(called, r, json.loads((HERE / "track-record.json").read_text())), errors="replace")
     if scripts:
         (out / "scripts").mkdir(exist_ok=True)
         for old in (out / "scripts").iterdir():
             if re.fullmatch(r"show_\d+\.py", old.name):
                 old.unlink()  # from an earlier run, or a link
         for k, v in scripts.items():
-            (out / "scripts" / k).write_text(v)
+            (out / "scripts" / k).write_text(v, errors="replace")
     first, reason, rest = groups(r["claims"])
-    print(f"\n{len(first)} to look at first, {len(reason)} where there may be a good reason, {len(rest)} without a script, {len(r['cannot_tell'])} it couldn't settle. About ${r['cost_usd']:.2f}.\n{out / 'report.html'}")
+    print(f"\n{len(first)} to look at first, {len(reason)} where there may be a good reason, {len(rest)} without a script, {len(r['cannot_tell'])} it couldn't settle, {(more := sum(x['verdict'] != 'paper is right' for x in r['others']))} other thing{'s' if more != 1 else ''} to know. About ${r['cost_usd']:.2f}.\n{out / 'report.html'}")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ python3 paper_vs_files.py 2611.NNNNN      # an arXiv paper, with its attached fi
 python3 paper_vs_files.py my-paper/       # your own draft and its files, before you post it
 ```
 
-You get a page that puts what the paper says next to what its files say, with how to check each one yourself. The scripts it wrote are next to it. AI wrote those, so read one before you run it.
+You get a page that puts what the paper says next to what its files say, with how to check each one yourself. Under that is what else to know before you rely on it, like missing code or a claim that goes further than the data. The scripts it wrote are next to it. AI wrote those, so read one before you run it.
 
 ![A report on the made-up paper in this folder](report.png)
 
@@ -32,16 +32,16 @@ python3 paper_vs_files.py example
 - [Claude Code](https://code.claude.com) 2.1.341 or newer, signed in. If you sign in with settings in `~/.claude/settings.json` (Bedrock, a gateway or an `apiKeyHelper`), set those as environment variables instead, because this doesn't read that file.
 - On Linux or WSL, `bubblewrap` and `socat` (`sudo apt install bubblewrap socat`). A Mac has what it needs.
 
-On five real papers it took 6 to 31 minutes and $3 to $9 of AI each, at API prices. If you have a Claude plan, it comes out of that.
+On five real papers it took about 7 to 35 minutes and $3.50 to $10 of AI each, at API prices. If you have a Claude plan, it comes out of that.
 
 ## How it works
 
 1. An AI gets one line: "Check the paper in this folder against its files."
 2. A second AI does the math again for everything the first one said was wrong, and looks for a way the paper could be right.
-3. It has to write a short script that shows the difference.
-4. Two more AIs argue the authors' side.
+3. Another one checks what else the first AI noticed: missing files, work that was done differently than the paper says, and claims that go further than the files. Those get their own list.
+4. Each wrong number needs a short script that shows it, and two more AIs argue the authors' side.
 
-Nothing is hidden. What step 2 turns down is listed at the bottom of the report with the reason. If the last check thinks the authors have a good reason, the report says so and shows you anyway. That's because we asked some authors about complaints that check had thrown out, and they agreed with the first 3 they answered.
+Nothing is hidden. What gets turned down is listed at the bottom of the report with the reason, next to the first AI's full notes. If the last check thinks the authors have a good reason, the report says so and shows you anyway. That's because we asked some authors about complaints that check had thrown out, and they agreed with the first 3 they answered.
 
 ## How often it's right
 
