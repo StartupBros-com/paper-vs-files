@@ -276,7 +276,7 @@ def page(name, r, record):
     def rate(k):
         t = record[k]
         if theirs:  # the answers we have are about complaints our own readers made
-            return "This one came from a list somebody else made, and we don't know how often authors agree with those."
+            return "The list came from somebody else, and we don't know how often authors agree with lists like that."
         return f"We've asked authors about {sum(t.values())} like this: {t['agreed']} agreed, {t['said_wrong']} said the AI was wrong, {t['still_checking']} still checking, {t['no_answer_yet']} with no answer yet."
 
     def other(x):
@@ -296,7 +296,7 @@ def page(name, r, record):
     down = "".join(f"<li>{e(what)} <small>({e(why)})</small></li>" for what, why in right)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(name)}, checked against its files</title><style>{CSS}</style><main>
 <h1>{e(name)}</h1><p>{top}</p>{source}
-<p class="soft">{"The list of possible problems was made before this tool ran. AI checked it and wrote the rest" if theirs else "AI wrote all of this"} and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
+<p class="soft">{"The list of possible problems was made before this tool ran. AI checked it and wrote the rest," if theirs else "AI wrote all of this"} and it can be wrong. The authors know the paper best, so ask them before you repeat any of it.</p>
 {section("Look at these first", "A script shows the difference, and two more AIs couldn't find a good reason for it. " + rate("kept"), first)}
 {section("There may be a good reason", "A script shows the difference, but at least one AI thinks the authors may have a fair reason. " + rate("doubted") + " So don't skip these.", reason)}
 {section("Not shown by a script", "The AI that did the math again thinks these are wrong, but a script didn't show it.", rest)}
