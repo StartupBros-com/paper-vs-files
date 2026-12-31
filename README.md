@@ -50,9 +50,9 @@ We don't know yet. An earlier version of these steps, partly run by hand, went o
 | | Asked | Authors agreed | Said the AI was wrong | Still checking | No answer yet |
 |---|---|---|---|---|---|
 | All our checks kept it | 15 | 7 | 0 | 4 | 4 |
-| One of our checks threw it out | 8 | 3 | 0 | 0 | 5 |
+| One of our checks threw it out | 8 | 4 | 0 | 0 | 4 |
 
-The 10 complaints that authors agreed with come from only 5 authors, and we picked what to ask about, so don't read much into it. Every report shows the numbers from `track-record.json`. All 113 complaints are in [this table](evidence/first-50-papers.csv), with what each check said, what GPT said without seeing any of that, and what the author said. "Dropped" at the script step means there was no script for it, or it wasn't about a wrong number. It doesn't name the papers, because most of the authors haven't said we can.
+The 11 complaints that authors agreed with come from only 6 authors, and we picked what to ask about, so don't read much into it. Every report shows the numbers from `track-record.json`. All 113 complaints are in [this table](evidence/first-50-papers.csv), with what each check said, what GPT said without seeing any of that, and what the author said. "Dropped" at the script step means there was no script for it, or it wasn't about a wrong number. It doesn't name the papers, because most of the authors haven't said we can.
 
 One run also doesn't find everything. Run it twice and you can get different things.
 

@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-31",
- "authors": 5,
+ "authors": 6,
  "kept": {
   "agreed": 7,
   "said_wrong": 0,
@@ -8,9 +8,9 @@
   "no_answer_yet": 4
  },
  "doubted": {
-  "agreed": 3,
+  "agreed": 4,
   "said_wrong": 0,
   "still_checking": 0,
-  "no_answer_yet": 5
+  "no_answer_yet": 4
  }
 }
