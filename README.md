@@ -43,7 +43,7 @@ python3 paper_vs_files.py my-paper/ --notes theirs.md   # check somebody else's 
 
 `--readers 3` finds a bit more. We ran the tool on 6 papers where other AIs had read the paper and its files and picked the 17 problems they'd most want fixed. The normal way caught 10 of them, for about $3 a paper. With 3 readers, who are also told to list everything, it caught 12, for about $9. That's one run each, so don't read much into it.
 
-`--notes` is for a list of possible problems you already have, like another tool's report, as a plain text file. We gave these checks 332 things that [Dude](https://github.com/VinnyLiu0817/Dude), another tool, had listed on 5 of those 6 papers. They came out as 50, for about $2.30 of AI a paper. Dude had caught 13 of the 17 (it listed nothing on the sixth paper). 10 of those were still there, one more was split over 4 entries, and the checks turned down the other 2 and said why.
+`--notes` is for a list of possible problems you already have, like another tool's report, as a plain text file. We gave steps 2 and 3 below 332 things that [Dude](https://github.com/VinnyLiu0817/Dude), another tool, had listed on 5 of those 6 papers. They came out as 50, for about $2.30 of AI a paper. (`--notes` runs step 4 too, which costs more. We left it out of that test.) Dude had caught 13 of the 17 (it listed nothing on the sixth paper). 10 of those were still there, one more was split over 4 entries, and the checks turned down the other 2 and said why.
 
 ## How it works
 
@@ -63,7 +63,7 @@ We don't know yet. An earlier version of these steps, partly run by hand, went o
 | All our checks kept it | 15 | 7 | 0 | 4 | 4 |
 | One of our checks threw it out | 8 | 4 | 0 | 0 | 4 |
 
-The 11 complaints that authors agreed with come from only 6 authors, and we picked what to ask about, so don't read much into it. Every report shows the numbers from `track-record.json`. All 113 complaints are in [this table](evidence/first-50-papers.csv), with what each check said, what GPT said without seeing any of that, and what the author said. "Dropped" at the script step means there was no script for it, or it wasn't about a wrong number. It doesn't name the papers, because most of the authors haven't said we can.
+The 11 complaints that authors agreed with come from only 6 authors, and we picked what to ask about, so don't read much into it. Every report shows the numbers from `track-record.json`. All 113 complaints are in [this table](evidence/first-50-papers.csv), with what each check said, what GPT said without seeing any of that, and where the author stands. It doesn't say what each complaint was. "Dropped" at the script step means there was no script for it, or it wasn't about a wrong number. It doesn't name the papers, because most of the authors haven't said we can.
 
 One run also doesn't find everything. Run it twice and you can get different things.
 
